@@ -64,12 +64,20 @@ find_role <- function(xbrl, kind) {
 #' @param kind one of `income`, `balance` or `cash_flow`
 #' @param form the form type, e.g. `10-Q` or `10-K`; it chooses the period
 #' @return a list with `kind`, `period`, `tree` and `data`. `data` has one row
-#'     per line item, with values as filed. `period` is the period actually
-#'     used: `3M`, `YTD`, `FY` or `instant`
+#'   per line item, with values as filed. `period` is the period actually
+#'   used: `3M`, `YTD`, `FY` or `instant`. `data` also has:
+#'
+#'   - `weight`: the row's calculation weight (`1` adds to its parent,
+#'     `-1` subtracts), `NA` if the row has no calculation arc
+#'   - `sign_conflict`: for cash flow statements, `TRUE` when the weight
+#'     and the label role disagree (weight `-1` without a negated label, or
+#'     `1` with one), a filer tagging error that makes the row display
+#'     with the wrong sign; values are left as filed. `NA` for income
+#'     statements and balance sheets, which aren't checked.
 #' @details
-#'    - a Q1 10-Q falls back from `YTD` to `3M`
-#'    - in duration statements, opening and closing balances are filled from
-#'      instant facts
+#'   - a Q1 10-Q falls back from `YTD` to `3M`
+#'   - in duration statements, opening and closing balances are filled from
+#'     instant facts
 build_statement <- function(xbrl, kind, form) {
     period <- period_for(kind, form)
     role_id <- find_role(xbrl, kind)
@@ -90,6 +98,10 @@ build_statement <- function(xbrl, kind, form) {
         data <- rows_update(data, balances, by = c("elementId", "preferredLabel"),
                             unmatched = "ignore")
     }
+    data <- data |>
+        mutate(sign_conflict = if (kind == "cash_flow")
+                   !is.na(weight) & (weight < 0) != negated
+                else NA)
     list(kind = kind, period = period, tree = tree,
          data = data)
 }

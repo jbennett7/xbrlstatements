@@ -173,3 +173,28 @@ test_that("build_statement reconciliation", {
     expect_equal(end, c(150e6, 120e6))
     expect_equal(start + delta, end)
 })
+
+test_that("sign_conflict is FALSE for a consistent cash flow statement", {
+    s <- build_statement(make_xbrl(), "cash_flow", "10-Q")
+    expect_false(any(s$data$sign_conflict))
+})
+
+test_that("sign_conflict is NA for the income statement (not checked)", {
+    s <- build_statement(make_xbrl(), "income", "10-Q")
+    expect_true(all(is.na(s$data$sign_conflict)))
+})
+
+test_that("sign_conflict flags a weight -1 row without a negated label", {
+    s <- build_statement(make_xbrl_sign_conflict(), "cash_flow", "10-Q")
+    flagged <- s$data$elementId[s$data$sign_conflict]
+    expect_identical(flagged, "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment")
+})
+
+test_that("format_statement marks a sign conflict with a dagger, value unchanged", {
+    s <- build_statement(make_xbrl_sign_conflict(), "cash_flow", "10-Q")
+    f <- format_statement(s$data, s$tree)
+    row <- f[grepl("\u2020$", f$display_label), ]
+    expect_equal(nrow(row), 1)
+    expect_match(row$display_label, "^Payments to Acquire Property, Plant and Equipment \u2020$")
+    expect_equal(row$`2026-09-30`, "1,250")
+})

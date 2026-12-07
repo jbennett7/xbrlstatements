@@ -97,8 +97,13 @@ The statement role is found by its title (for example "Statements of Income",
 - Members from contexts with more than one dimension are ignored.
 - Only the latest two periods are returned.
 - Signs follow the filer's `negatedLabel` roles. A line the filer labeled
-  incorrectly shows the wrong sign (e.g. AT&T's 2026 Q3 short-term debt
-  repayments); the calculation linkbase is not used to correct it.
+  incorrectly shows the wrong sign; values are never changed. In cash flow
+  statements such lines are flagged: the calculation linkbase gives each line a
+  weight, and a line that subtracts (weight -1) without a negated label, or the
+  reverse, gets `sign_conflict = TRUE` and a " †" in `format_statement()` (e.g.
+  AT&T's 2026 Q3 short-term debt repayments). Income statements and balance
+  sheets aren't checked, because filers there routinely show subtracted lines
+  as positive numbers.
 - The statement of stockholders' equity is not supported yet. `kind = "equity"`
   does not work.
 

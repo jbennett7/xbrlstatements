@@ -17,7 +17,16 @@ build_statement(xbrl, kind, form)
 \value{
 a list with \code{kind}, \code{period}, \code{tree} and \code{data}. \code{data} has one row
 per line item, with values as filed. \code{period} is the period actually
-used: \verb{3M}, \code{YTD}, \code{FY} or \code{instant}
+used: \verb{3M}, \code{YTD}, \code{FY} or \code{instant}. \code{data} also has:
+\itemize{
+\item \code{weight}: the row's calculation weight (\code{1} adds to its parent,
+\code{-1} subtracts), \code{NA} if the row has no calculation arc
+\item \code{sign_conflict}: for cash flow statements, \code{TRUE} when the weight
+and the label role disagree (weight \code{-1} without a negated label, or
+\code{1} with one), a filer tagging error that makes the row display
+with the wrong sign; values are left as filed. \code{NA} for income
+statements and balance sheets, which aren't checked.
+}
 }
 \description{
 finds the statement's role by its title, walks the presentation

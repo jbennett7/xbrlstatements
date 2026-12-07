@@ -1,6 +1,6 @@
 Package: xbrlstatements
 Title: Build Financial Statements from SEC XBRL Filings
-Version: 1.0.2
+Version: 1.1.0
 Authors@R: 
     person("Joseph", "Bennett", , "jbennett@jbennettconsulting.com", role = c("aut", "cre"))
 Description: Builds income statements, balance sheets and cash flow
@@ -15,7 +15,7 @@ Imports:
     tidyr,
     purrr,
     tibble,
-    XBRL (>= 1.1.0),
+    XBRL (>= 1.1.1),
     secfilings (>= 1.0.3),
     stats,
     utils

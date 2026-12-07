@@ -37,7 +37,7 @@ test_that("label_for an NA preferred role (from presentation) is handled", {
 
 test_that("role_tree returns the expected shape", {
     tree <- role_tree(make_xbrl(), ROLE_IS)
-    expect_named(tree, c("role_id", "pres", "elements", "labels", "root"))
+    expect_named(tree, c("role_id", "pres", "elements", "labels", "calc", "root"))
 })
 
 test_that("role_tree filters the presentation arcs to one role", {
@@ -130,7 +130,8 @@ test_that("descendants recurses through every level below a node", {
 
 test_that("flatten_tree has the right shape", {
     s <- flatten_tree(role_tree(make_xbrl(), ROLE_IS))
-    expect_named(s, c("seq", "elementId", "depth", "negated", "label", "preferredLabel"))
+    expect_named(s, c("seq", "elementId", "depth", "negated", "label",
+                      "preferredLabel", "weight"))
 })
 
 test_that("flatten_tree drops the root", {
@@ -207,3 +208,58 @@ test_that("flatten_tree keeps the arc's preferredLabel", {
     expect_identical(s$preferredLabel[s$elementId == "us-gaap_Assets"], LBL_TOT)
     expect_true(is.na(s$preferredLabel[s$elementId == "us-gaap_AccountsReceivableNetCurrent"]))
 })
+
+test_that("flatten_tree joins weights; rows without an arc get NA", {
+    s <- flatten_tree(role_tree(make_xbrl(), ROLE_CF))
+    expect_equal(s$weight[s$elementId == "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment"], -1)
+    expect_true(all(is.na(s$weight[s$elementId ==
+        "us-gaap_CashAndCashEquivalentsAtCarryingValue"])))
+})
+
+test_that("calc_weights keeps only the role's arcs", {
+    w <- calc_weights(make_xbrl(), ROLE_CF)
+    expect_setequal(w$elementId, c("us-gaap_NetIncomeLoss",
+                                   "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment"))
+})
+
+test_that("calc_weights reads both summation-item arcroles as numbers", {
+    w <- calc_weights(make_xbrl(), ROLE_CF)
+    expect_type(w$weight, "double")
+    expect_equal(w$weight[w$elementId == "us-gaap_NetIncomeLoss"], 1)   # 2003 arcrole
+    expect_equal(w$weight[w$elementId ==
+        "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment"], -1)      # 2023
+})
+
+test_that("calc_weights ignores arcs that aren't summation-item", {
+    x <- make_xbrl()
+    x$calculation <- tibble::add_row(x$calculation, roleId = ROLE_CF,
+        fromElementId = "us-gaap_CashAndCashEquivalentsPeriodIncreaseDecrease",
+        toElementId   = "us-gaap_CashAndCashEquivalentsAtCarryingValue",
+        arcrole = "http://example.com/arcrole/other", weight = "1.0")
+
+    expect_false("us-gaap_CashAndCashEquivalentsAtCarryingValue" %in%
+                 calc_weights(x, ROLE_CF)$elementId)
+})
+
+test_that("calc_weights: one weight kept, conflicting weights become NA", {
+    x <- make_xbrl()
+    x$calculation <- tibble::add_row(x$calculation,
+        roleId = ROLE_CF, fromElementId = "acme_OtherParent",
+        toElementId = c("us-gaap_NetIncomeLoss",
+                        "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment"),
+        arcrole = ARC_SUM_2003, weight = c("-1.0", "-1.0"))
+    w <- calc_weights(x, ROLE_CF)
+    expect_equal(nrow(w), 2)
+    expect_true(is.na(w$weight[w$elementId == "us-gaap_NetIncomeLoss"]))   # 1 vs -1
+    expect_equal(w$weight[w$elementId ==
+        "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment"], -1)  # -1 twice
+})
+
+test_that("calc_weights returns an empty tibble when there is no calculation table", {
+    x <- make_xbrl()
+    x$calculation <- NULL
+    w <- calc_weights(x, ROLE_CF)
+    expect_equal(nrow(w), 0)
+    expect_named(w, c("elementId", "weight"))
+})
+

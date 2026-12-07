@@ -136,7 +136,7 @@
       26 "  Net Cash Used in Investing Activities from Cont~ "(41,520)"   "(14,433)"  
       27 "Financing Activities"                              ""           ""          
       28 "  Issuance of other short-term borrowings"         "3,000"      "0"         
-      29 "  Repayments of Other Short-term Debt"             "3,000"      "0"         
+      29 "  Repayments of Other Short-term Debt †"           "3,000"      "0"         
       30 "  Issuance of long-term debt"                      "35,870"     "14,027"    
       31 "  Repayment of long-term debt"                     "(10,172)"   "(1,849)"   
       32 "  Payment of vendor financing"                     "(1,148)"    "(823)"     

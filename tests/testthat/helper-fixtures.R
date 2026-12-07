@@ -56,18 +56,23 @@
 #   - make_xbrl_fy(): a Q4 3M net-change fact that must not appear in an FY statement
 #   - make_xbrl_fy(): the FY start row must use the prior year end (2024-12-31 = 120),
 #     not the Q4 start (2025-09-30 = 180)
+#   - income statement: CostsAndExpenses has weight -1 with a plain label;
+#     that's normal there and must not be flagged.
 
 ROLE_IS <- "http://acme.com/role/IncomeStatement"
 ROLE_BS <- "http://acme.com/role/BalanceSheet"
 ROLE_CF <- "http://acme.com/role/CashFlows"
 
-LBL      <- "http://www.xbrl.org/2003/role/label"
-LBL_TERS <- "http://www.xbrl.org/2003/role/terseLabel"
-LBL_TOT  <- "http://www.xbrl.org/2003/role/totalLabel"
-LBL_VERB <- "http://www.xbrl.org/2003/role/verboseLabel"
-LBL_NEG  <- "http://www.xbrl.org/2009/role/negatedLabel"
+LBL       <- "http://www.xbrl.org/2003/role/label"
+LBL_TERS  <- "http://www.xbrl.org/2003/role/terseLabel"
+LBL_TOT   <- "http://www.xbrl.org/2003/role/totalLabel"
+LBL_VERB  <- "http://www.xbrl.org/2003/role/verboseLabel"
+LBL_NEG   <- "http://www.xbrl.org/2009/role/negatedLabel"
 LBL_START <- "http://www.xbrl.org/2003/role/periodStartLabel"
 LBL_END   <- "http://www.xbrl.org/2003/role/periodEndLabel"
+
+ARC_SUM_2003 <- "http://www.xbrl.org/2003/arcrole/summation-item"
+ARC_SUM_2023 <- "https://xbrl.org/2023/arcrole/summation-item"
 
 fixture_roles <- function() {
     tibble::tribble(
@@ -317,6 +322,18 @@ fixture_facts <- function() {
     )
 }
 
+fixture_calculation <- function() {
+    tibble::tribble(
+        ~roleId, ~fromElementId, ~toElementId, ~arcrole, ~weight,
+        # cash flow: 1,300 - 1,250 = 50 (both arcrole URIs exercised)
+        ROLE_CF, "us-gaap_CashAndCashEquivalentsPeriodIncreaseDecrease", "us-gaap_NetIncomeLoss", ARC_SUM_2003, "1.0",
+        ROLE_CF, "us-gaap_CashAndCashEquivalentsPeriodIncreaseDecrease", "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment", ARC_SUM_2023, "-1.0",
+        # income statement: weight -1 without negation is normal here -> must NOT be flagged
+        ROLE_IS, "us-gaap_OperatingIncomeLoss", "us-gaap_Revenues", ARC_SUM_2003, "1.0",
+        ROLE_IS, "us-gaap_OperatingIncomeLoss", "us-gaap_CostsAndExpenses", ARC_SUM_2003, "-1.0"
+    )
+}
+
 make_xbrl <- function() {
     list(
         role         = fixture_roles(),
@@ -325,7 +342,8 @@ make_xbrl <- function() {
         label        = fixture_labels(),
         context      = fixture_contexts(),
         dimension    = fixture_dimensions(),
-        fact         = fixture_facts()
+        fact         = fixture_facts(),
+        calculation  = fixture_calculation()
     )
 }
 
@@ -356,6 +374,17 @@ make_xbrl_fy <- function() {
         "us-gaap_CashAndCashEquivalentsPeriodIncreaseDecrease", "c_fy_2024",      "usd",   "20000000",   "-6",
         "us-gaap_CashAndCashEquivalentsPeriodIncreaseDecrease", "c_q4_2025",      "usd",   "10000000",   "-6",  # Q4 3M: excluded from FY
         "us-gaap_CashAndCashEquivalentsAtCarryingValue",        "c_i_2023_12_31", "usd",   "100000000",  "-6"))
+    x
+}
+
+# Capex mistagged like AT&T's 10-Q: weight -1 but a plain (non-negated) label
+make_xbrl_sign_conflict <- function() {
+    x <- make_xbrl()
+    x$presentation <- x$presentation |>
+        dplyr::mutate(preferredLabel = dplyr::if_else(
+            roleId == ROLE_CF &
+                toElementId == "us-gaap_PaymentsToAcquirePropertyPlantAndEquipment",
+            NA_character_, preferredLabel))
     x
 }
 

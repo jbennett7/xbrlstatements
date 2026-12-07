@@ -41,7 +41,10 @@ role_tree <- function(xbrl, role_id) {
     if (length(root) != 1)
         stop("Expected one root, found ", length(root), ": ", paste(root, collapse = ", "))
 
-    list(role_id = role_id, pres = pres, elements = elements, labels = labels, root = root)
+    calc <- calc_weights(xbrl, role_id)
+
+    list(role_id = role_id, pres = pres, elements = elements, labels = labels,
+         calc = calc, root = root)
 }
 
 #' Pick an element's label, preferring the arc's label role
@@ -87,7 +90,8 @@ flatten_tree <- function(tree) {
 
     walk(tree$root, depth = 0, plabel = NA) |>
         slice(-1) |>
-        mutate(seq = row_number(), .before = 1)
+        mutate(seq = row_number(), .before = 1) |>
+        left_join(tree$calc, by = "elementId")
 }
 
 #' All elements below a node
@@ -148,3 +152,21 @@ print_tree <- function(tree, facts = NULL, id = tree$root, depth = 0, plabel = N
                    depth = depth + 1, plabel = kids$preferredLabel[i])
 }
 
+#' Calculation weights of a role's summation-item children
+#'
+#' @noRd
+#' @param xbrl a parsed filing, as returned by [process_filing()] or
+#' `XBRL::xbrlDoAll()`
+#' @param role_id the statement's role URI
+#' @return a tibble with `elementId` and numeric `weight`; one row per element,
+#' `NA` weight when the role gives it conflicting weights
+calc_weights <- function(xbrl, role_id) {
+    empty <- tibble(elementId = character(), weight = numeric())
+    if (is.null(xbrl$calculation)) return(empty)
+    xbrl$calculation |>
+        filter(roleId == role_id, grepl("summation-item$", arcrole)) |>
+        distinct(elementId = toElementId, weight = as.numeric(weight)) |>
+        group_by(elementId) |>
+        summarize(weight = if (n_distinct(weight) == 1) weight[1] else NA_real_,
+                  .groups = "drop")
+}

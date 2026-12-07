@@ -17,7 +17,8 @@ millions}
 \value{
 a tibble with \code{display_label} (indented by depth) and one character
 column per date. \code{negatedLabel} rows are sign-flipped, negatives are
-shown in parentheses, and per-share values have 2 decimals.
+shown in parentheses, and per-share values have 2 decimals. Rows with a
+\code{sign_conflict} (see \code{\link[=build_statement]{build_statement()}}) end in " †".
 }
 \description{
 Format a statement for display

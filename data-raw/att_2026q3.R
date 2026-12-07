@@ -3,7 +3,7 @@ devtools::load_all('.')
 full <- process_filing("0000732717",
                        "0000732717-26-000372",
                        Sys.getenv("SEC_USERAGENT"),
-                       cache = "../Markets/.cache")
+                       cache = "../companyresearch/.cache")
 
 roles <- vapply(c("income", "balance", "cash_flow"), \(k) find_role(full, k), character(1))
 
@@ -17,5 +17,6 @@ att  <- list(
     label        = full$label     |> filter(elementId %in% ids),
     fact         = fact,
     context      = full$context   |> filter(contextId %in% fact$contextId),
-    dimension   = full$dimension |> filter(contextId %in% fact$contextId))
+    dimension   = full$dimension |> filter(contextId %in% fact$contextId),
+    calculation = full$calculation |> filter(roleId %in% roles))
 saveRDS(att, "tests/testthat/fixtures/att_2026q3.rds")

@@ -211,8 +211,10 @@ merge_members <- function(statement, wide, member_rows) {
 #'     millions
 #' @return a tibble with `display_label` (indented by depth) and one character
 #'     column per date. `negatedLabel` rows are sign-flipped, negatives are
-#'     shown in parentheses, and per-share values have 2 decimals.
+#'     shown in parentheses, and per-share values have 2 decimals. Rows with a
+#'     `sign_conflict` (see [build_statement()]) end in " †".
 format_statement <- function(data, tree, scale = 1e6) {
+    if (!"sign_conflict" %in% names(data)) data$sign_conflict <- NA
     date_cols <- grep("^\\d{4}-\\d{2}-\\d{2}$", names(data), value = TRUE)
     fmt_num <- function(x, digits) {
         s <- formatC(abs(x), format = "f", digits = digits, big.mark = ",")
@@ -234,6 +236,7 @@ format_statement <- function(data, tree, scale = 1e6) {
                 kind %in% c("dollars", "shares") ~ fmt_num(.x / scale, 0),
                 kind == "percentage"             ~ fmt_num(.x, 2),
                 TRUE                             ~ fmt_num(.x, 0))),
-            display_label = paste0(strrep("  ", depth - 1), label)) |>
+            display_label = paste0(strrep("  ", depth - 1), label,
+                                   if_else(sign_conflict %in% TRUE, " \u2020", ""))) |>
         select(display_label, all_of(date_cols))
 }

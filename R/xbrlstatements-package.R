@@ -18,4 +18,5 @@ utils::globalVariables(c("elementId", "fromElementId", "toElementId", "roleId",
                          "value", "dimension", "morder", "preferredLabel",
                          "substitutionGroup", "abstract", "structural",
                          "labelRole", "labelString", "precision",
-                         "display_label", "n", "lookup"))
+                         "display_label", "n", "lookup", "weight", "arcrole",
+                         "sign_conflict"))
