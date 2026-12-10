@@ -198,3 +198,14 @@ test_that("format_statement marks a sign conflict with a dagger, value unchanged
     expect_match(row$display_label, "^Payments to Acquire Property, Plant and Equipment \u2020$")
     expect_equal(row$`2026-09-30`, "1,250")
 })
+
+test_that("find_role accepts 'income statements' and 'cash flows statements' titles", {
+    xbrl <- make_xbrl()
+    xbrl$role <- xbrl$role |>
+        mutate(description = dplyr::recode(description,
+            "CONSOLIDATED STATEMENTS OF INCOME (Unaudited)"   = "INCOME STATEMENTS",
+            "Consolidated Statements of Comprehensive Income" = "COMPREHENSIVE INCOME STATEMENTS",
+            "Consolidated Statements of Cash Flows"           = "CASH FLOWS STATEMENTS"))
+    expect_equal(find_role(xbrl, "income"),    "http://acme.com/role/IncomeStatement")
+    expect_equal(find_role(xbrl, "cash_flow"), "http://acme.com/role/CashFlows")
+})

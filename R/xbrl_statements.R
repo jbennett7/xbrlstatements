@@ -1,12 +1,12 @@
 STATEMENTS <- list(
     income = list(
-        pattern = "statements? of (income|operations|earnings)(?: \\(unaudited\\))?$",
+        pattern = "(statements? of (income|operations|earnings)|(^|consolidated )income statements?)(?: \\(unaudited\\))?$",
         period  = c(K = "FY", Q = "3M")),
     balance = list(
         pattern = "balance sheets?(?: \\(unaudited\\))?$",
         period  = c(K = "instant", Q = "instant")),
     cash_flow = list(
-        pattern = "statements? of cash flows?(?: \\(unaudited\\))?$",
+        pattern = "(statements? of cash flows?|(^|consolidated )cash flows? statements?)(?: \\(unaudited\\))?$",
         period  = c(K = "FY", Q = "YTD"))
 )
 
